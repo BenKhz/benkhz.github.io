@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card sorter</title>
+<meta name="claude:search" content="An interactive 3D model of a DIY trading-card sorting machine built from 2020 and 2040 aluminium V-slot extrusion, NEMA17 stepper motors, GT2 belts, a Raspberry Pi and its camera. Cards rise on a lead-screw input hopper to the camera, a roller ejects each one down a 3D-printed chute, and it lands in one of six bins on a belt-driven carriage. Orbit the animated model, change speed, route cards to bins and watch the Pi camera's view.">
+<script>try{const t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}if(/[?&]embed\b/.test(location.search))document.documentElement.classList.add("embed")</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--ink:light-dark(#111417,#eef1f3);--soft:light-dark(#4b545c,#a7b0b8);--panel:light-dark(#e9edf0,#1d2125);--card:light-dark(#fff,#262b30);--line:light-dark(#b7bfc6,#323940);--red:#e8251a;--sky1:light-dark(#f5f7f8,#2c3238);--sky2:light-dark(#bcc4ca,#0f1113)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px;padding:14px max(2vw,16px) 12px;border-bottom:1px solid var(--line)}
+h1{margin:0;font:600 clamp(28px,3vw,38px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em}
+header p{margin:0;color:var(--soft);font-size:15px}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+.view{position:relative;overflow:hidden;min-height:0;background:radial-gradient(120% 90% at 45% 30%,var(--sky1),var(--sky2))}
+#c{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#c:active{cursor:grabbing}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;padding:2px 8px;border-radius:4px;background:rgba(255,255,255,.9);color:#111417;font-size:13px;font-weight:600;line-height:18px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.lab::before{content:"";position:absolute;left:-12px;top:6px;width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #fff}
+.pip{position:absolute;right:12px;top:12px;width:min(30%,240px);aspect-ratio:4/3;border:2px solid #fff;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none}
+.pip span{position:absolute;left:6px;bottom:6px;font-size:13px;font-weight:600;color:#fff;background:rgba(0,0,0,.6);padding:1px 7px;border-radius:3px}
+.views{position:absolute;left:12px;bottom:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px}
+.load[hidden]{display:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;font-weight:600;color:var(--soft)}
+.btn{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.views .btn{background:color-mix(in srgb,var(--card) 86%,transparent)}
+.views .btn[aria-pressed=true]{background:var(--ink)}
+aside{overflow-y:auto;padding:18px 18px 28px;border-left:1px solid var(--line);background:var(--panel)}
+.big{font:600 46px/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em}
+#route{font-size:17px;font-weight:500;margin-top:4px;min-height:1.6em}
+#route b{color:var(--red)}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:16px 0 6px;padding:0;list-style:none}
+.steps li{border-top:4px solid var(--line);padding-top:6px;font-size:13px;font-weight:600;color:var(--soft)}
+.steps li.on{border-color:var(--red);color:var(--ink)}
+#stepTxt{margin:0 0 14px;min-height:4.7em;color:var(--soft);font-size:15px}
+.row{display:flex;align-items:center;gap:12px}
+.row label{flex:1;font-weight:600;font-size:15px}
+input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:0}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--red);margin:0}
+h2{margin:26px 0 10px;font:600 19px/1.2 "Inter Tight",Inter,sans-serif}
+.seg{display:grid;grid-template-columns:2fr repeat(6,minmax(0,1fr));gap:5px}
+.seg .btn{padding:0;position:relative}
+.seg .btn i{position:absolute;left:28%;right:28%;bottom:6px;height:4px;border-radius:2px}
+.hint,.note{font-size:14px;color:var(--soft);margin:8px 0 0}
+.tally{display:grid;gap:8px}
+.tr{display:grid;grid-template-columns:14px 6.6em minmax(0,1fr) 36px;gap:8px;align-items:center;font-size:14px}
+.tr i{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.25)}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar b{display:block;height:100%;background:var(--ink);transition:width .3s}
+.tr.on .bar b{background:var(--red)}
+.tr span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.figs{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:0}
+.figs dt{font-size:13px;color:var(--soft)}
+.figs dd{margin:0;font:600 22px/1.15 "Inter Tight",Inter,sans-serif}
+.parts{list-style:none;margin:0;padding:0}
+.parts li{padding:9px 0;border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
+.parts b{display:flex;justify-content:space-between;gap:10px;color:var(--ink);font-size:15px}
+@media(max-width:860px){html,body{height:auto}body{display:block}main{display:block}.view{height:68vh;min-height:400px}aside{border-left:0;border-top:1px solid var(--line)}.pip{width:min(38%,240px)}}
+@media(prefers-reduced-motion:reduce){.bar b{transition:none}}
+.embed header,.embed .ref{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Card sorter</h1>
+  <p>Lead-screw input hopper, Pi camera, printed chute and a six-bin carriage on 2040 V-slot. Drag to orbit, scroll or pinch to zoom.</p>
+</header>
+<main>
+  <section class="view" id="view" aria-label="3D model of the card sorter">
+    <canvas id="c"></canvas>
+    <div id="labels"></div>
+    <div class="pip" id="pip"><span>Pi camera view</span></div>
+    <div class="views" id="views">
+      <button class="btn" data-v="ov" aria-pressed="true">Overview</button>
+      <button class="btn" data-v="front">Front</button>
+      <button class="btn" data-v="side">Side</button>
+      <button class="btn" data-v="top">Top</button>
+      <button class="btn" data-v="head">Scan head</button>
+    </div>
+    <div class="load" id="load">Loading the 3D model…</div>
+  </section>
+  <aside>
+    <div class="big" id="cardNo">Card 0</div>
+    <div id="route">Starting…</div>
+    <ol class="steps" id="steps"><li>Lift</li><li>Scan</li><li>Move</li><li>Eject</li><li>Drop</li></ol>
+    <p id="stepTxt"></p>
+    <div class="row">
+      <button class="btn" id="play" aria-pressed="true">Pause</button>
+      <label for="speed">Speed <output id="spv">1×</output></label>
+    </div>
+    <input type="range" id="speed" min="0.25" max="3" step="0.25" value="1">
+    <label class="chk"><input type="checkbox" id="labels-on" checked> Show part labels</label>
+
+    <h2>Route cards to</h2>
+    <div class="seg" id="routeBtns"></div>
+    <p class="hint">Auto sorts by frame colour, standing in for whatever your recognition script decides.</p>
+
+    <h2>Bin counts</h2>
+    <div class="tally" id="tally"></div>
+
+    <div class="ref">
+    <h2>Key dimensions</h2>
+    <dl class="figs">
+      <div><dt>Footprint</dt><dd>1000 × 340 mm</dd></div>
+      <div><dt>Height</dt><dd>490 mm</dd></div>
+      <div><dt>Bin pitch</dt><dd>76 mm</dd></div>
+      <div><dt>Carriage travel</dt><dd>±190 mm</dd></div>
+      <div><dt>Camera to card</dt><dd>~120 mm</dd></div>
+      <div><dt>Input hopper</dt><dd>~400 cards</dd></div>
+    </dl>
+
+    <h2>Parts in the model</h2>
+    <ul class="parts">
+      <li><b><span>2040 V-slot</span><span>1 × 1000 mm</span></b>Carriage track, resting on the two end feet.</li>
+      <li><b><span>2020 V-slot</span><span>7 pieces</span></b>1000 mm back rail, 2 × 310 mm feet, 2 × 430 mm uprights, 130 mm top bar, 70 mm camera arm.</li>
+      <li><b><span>NEMA17 steppers</span><span>3</span></b>Hopper lift, eject roller, carriage.</li>
+      <li><b><span>GT2 20T pulleys</span><span>3 + 1 idler</span></b>6 mm belt: about 2 m for the carriage loop, 0.2 m for the roller loop.</li>
+      <li><b><span>T8 lead screw</span><span>350 mm</span></b>Anti-backlash nut on the lift platform, 5→8 mm coupler, top bearing.</li>
+      <li><b><span>Gantry plate + V-wheels</span><span>1 + 4</span></b>Carries the six-bin tray; the belt clamps to its back edge.</li>
+      <li><b><span>Raspberry Pi + camera</span><span>1</span></b>Camera looks straight down at the scan plane through an LED ring.</li>
+      <li><b><span>Rubber roller</span><span>Ø20 × 36 mm</span></b>On a 5 mm shaft, pressing on the top card near the throat.</li>
+      <li><b><span>3D printed</span><span>red / charcoal</span></b>Chute, six-bin tray, hopper corners and lift platform, roller blocks, motor mounts, belt clamp.</li>
+      <li><b><span>Clear acrylic</span><span>3 mm</span></b>Input hopper walls, so the stack is visible.</li>
+      <li><b><span>Stepper drivers</span><span>3, not drawn</span></b>For example TMC2209 boards driven from the Pi's GPIO.</li>
+    </ul>
+    <p class="note">Dimensions are estimates sized around 63 × 88 mm cards. The lift is drawn as a T8 lead screw and the roller on its own NEMA17; swap in your actual parts.</p>
+    </div>
+  </aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const load=$('load');
+const fail=m=>{load.hidden=false;load.textContent=m};
+if(!window.THREE||!THREE.OrbitControls)fail('The 3D library did not load. Reload the page to try again.');
+else try{main()}catch(e){console.error(e);fail('The 3D view could not start: '+e.message)}
+
+function main(){
+const BINS=[{n:'Crimson',c:'#c8283a'},{n:'Azure',c:'#2f6fd0'},{n:'Emerald',c:'#1f9a5a'},{n:'Ivory',c:'#e7dfc8'},{n:'Charcoal',c:'#3b3e43'},{n:'Gold',c:'#d6a531'}];
+const STEPS=[
+ 'The lead screw raises the stack until the top card meets the scan plane under the roller.',
+ 'The Pi camera photographs the card face while the LED ring lights it.',
+ 'The carriage belt slides the chosen bin under the chute outlet.',
+ "The rubber roller drives the top card forward over the hopper's front lip.",
+ 'The card slides down the printed chute and drops flat into the bin.'];
+const TOP=328,TH=0.3,CT=0.3,PITCH=76,FULL=260;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let speed=1,labelsOn=true,route='auto',playing=!RM,counts=[96,142,61,118,83,37],cardNo=0,inH=110;
+
+const view=$('view'),cv=$('c'),pipEl=$('pip'),labBox=$('labels');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+R.outputEncoding=THREE.sRGBEncoding;
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
+R.setClearColor(0x000000,0);
+const S=new THREE.Scene();
+const C=h=>new THREE.Color(h).convertSRGBToLinear();
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+
+// studio environment for metal reflections
+{
+ const pm=new THREE.PMREMGenerator(R),es=new THREE.Scene();
+ const sg=new THREE.SphereGeometry(100,32,16),pa=sg.attributes.position,cl=[];
+ const top=new THREE.Color(1,1,1),mid=new THREE.Color(.5,.54,.58),bot=new THREE.Color(.12,.13,.14),t=new THREE.Color();
+ for(let i=0;i<pa.count;i++){const y=pa.getY(i)/100;if(y>0)t.copy(mid).lerp(top,y);else t.copy(mid).lerp(bot,-y);cl.push(t.r,t.g,t.b)}
+ sg.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));
+ es.add(new THREE.Mesh(sg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+ const lm=new THREE.MeshBasicMaterial({color:new THREE.Color(5,5,5)});
+ [[-40,80,50,50,4,40],[80,30,-20,4,30,50],[0,20,-90,60,25,4]].forEach(([x,y,z,w,h,d])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),lm);m.position.set(x,y,z);es.add(m)});
+ S.environment=pm.fromScene(es,0.04).texture;pm.dispose();
+}
+
+const cam=new THREE.PerspectiveCamera(35,1,5,8000);
+const ctl=new THREE.OrbitControls(cam,cv);
+ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=220;ctl.maxDistance=2800;ctl.maxPolarAngle=Math.PI*.495;
+
+S.add(new THREE.HemisphereLight(0xffffff,0x6d747a,.55));
+const key=new THREE.DirectionalLight(0xffffff,1.7);
+key.position.set(-450,1000,650);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
+Object.assign(key.shadow.camera,{left:-650,right:650,top:520,bottom:-520,near:100,far:2600});
+key.shadow.bias=-.0004;key.shadow.normalBias=.5;key.target.position.set(0,150,-40);
+S.add(key,key.target);
+const fill=new THREE.DirectionalLight(0xdfe8ff,.5);fill.position.set(600,350,-500);S.add(fill);
+
+const std=(c,m,r,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:C(c),metalness:m,roughness:r},o));
+const M={
+ alu:std(0xc4cad0,.85,.34),aluF:std(0xc4cad0,.85,.34,{flatShading:true}),
+ blk:std(0x1c1f23,.45,.5),cap:std(0xb9bec4,.8,.38),anod:std(0x24282d,.6,.42),
+ red:std(0xd8261b,0,.55),pla:std(0x30353a,0,.62),
+ rub:std(0x151618,0,.85),steel:std(0xaab2ba,1,.25),brass:std(0xc9a24c,1,.35),
+ acr:std(0xdde8ee,0,.08,{transparent:true,opacity:.2,depthWrite:false}),
+ pcb:std(0x1f7a43,0,.6),wht:std(0xf2f2f0,0,.5),del:std(0x1a1b1d,.1,.35),
+ ffc:std(0xd8c590,0,.6),lens:std(0x08090a,.6,.15),edge:std(0xecebe6,0,.6),
+ ring:std(0xffffff,0,.4,{emissive:C(0xfff4e0),emissiveIntensity:.35})
+};
+M.redDS=M.red.clone();M.redDS.side=THREE.DoubleSide;
+M.rubDS=M.rub.clone();M.rubDS.side=THREE.DoubleSide;
+
+const add=(g,m,x=0,y=0,z=0,p=S)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o};
+const box=(w,h,d,m,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
+const bx=(x0,x1,y0,y1,z0,z1,m,p)=>box(x1-x0,y1-y0,z1-z0,m,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2,p);
+const cyl=(r,h,m,x,y,z,p,seg=24)=>add(new THREE.CylinderGeometry(r,r,h,seg),m,x,y,z,p);
+const ctex=(c)=>{const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=R.capabilities.getMaxAnisotropy();return t};
+const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')]};
+const beam=(a,b,w,h,m)=>{const A=V(...a),B=V(...b);const o=add(new THREE.BoxGeometry(w,h,A.distanceTo(B)),m,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);o.lookAt(B);return o};
+function slab(q,o,m){
+ const v=[...q,...q.map(p=>[p[0]+o[0],p[1]+o[1],p[2]+o[2]])];
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v.flat(),3));
+ g.setIndex([0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3,3,7,4,3,4,0]);
+ const n=g.toNonIndexed();n.computeVertexNormals();return add(n,m);
+}
+
+// V-slot extrusion profile
+function prof(w,h){
+ const s=new THREE.Shape(),P=[[-4.6,0],[-3.1,1.5],[-3.1,2.2],[-5.6,3.6],[-5.6,6],[-2.8,7.6],[2.8,7.6],[5.6,6],[5.6,3.6],[3.1,2.2],[3.1,1.5],[4.6,0]];
+ const K=[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]],pts=[];
+ for(let e=0;e<4;e++){
+  const A=K[e],B=K[(e+1)%4],L=Math.hypot(B[0]-A[0],B[1]-A[1]),tx=(B[0]-A[0])/L,ty=(B[1]-A[1])/L,nx=-ty,ny=tx;
+  pts.push([A[0]+tx*.8,A[1]+ty*.8]);
+  for(let k=0;k<Math.round(L/20);k++){const c=10+20*k;for(const[u,d]of P)pts.push([A[0]+tx*(c+u)+nx*d,A[1]+ty*(c+u)+ny*d])}
+  pts.push([B[0]-tx*.8,B[1]-ty*.8]);
+ }
+ s.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)s.lineTo(pts[i][0],pts[i][1]);s.closePath();
+ for(let cx=-w/2+10;cx<w/2;cx+=20)for(let cy=-h/2+10;cy<h/2;cy+=20){const p=new THREE.Path();p.absarc(cx,cy,2.1,0,Math.PI*2,true);s.holes.push(p)}
+ return s;
+}
+const gc={};
+function ext(w,h,L,axis,x,y,z){
+ const k=w+'_'+h+'_'+L;
+ if(!gc[k]){gc[k]=new THREE.ExtrudeGeometry(prof(w,h),{depth:L,bevelEnabled:false,curveSegments:6});gc[k].translate(0,0,-L/2)}
+ const m=add(gc[k],M.alu,x,y,z);
+ if(axis==='x')m.rotation.y=Math.PI/2;else if(axis==='y')m.rotation.x=-Math.PI/2;
+ return m;
+}
+// NEMA17 stepper, base at y=0, shaft up
+const nsh=new THREE.Shape();{const a=21.15,c=4;nsh.moveTo(-a+c,-a);nsh.lineTo(a-c,-a);nsh.lineTo(a,-a+c);nsh.lineTo(a,a-c);nsh.lineTo(a-c,a);nsh.lineTo(-a+c,a);nsh.lineTo(-a,a-c);nsh.lineTo(-a,-a+c);nsh.closePath()}
+function nema(len){
+ const g=new THREE.Group();
+ const mk=(d,m,y0)=>{const geo=new THREE.ExtrudeGeometry(nsh,{depth:d,bevelEnabled:false});geo.rotateX(-Math.PI/2);return add(geo,m,0,y0,0,g)};
+ mk(6,M.cap,0);mk(len-12,M.blk,6);mk(6,M.cap,len-6);
+ cyl(11,2,M.cap,0,len+1,0,g);cyl(2.5,22,M.steel,0,len+11,0,g,16);
+ bx(-8,8,6,14,20,26,M.wht,g);
+ S.add(g);return g;
+}
+function pulley(teeth){
+ const g=new THREE.Group();
+ cyl(teeth?6.4:6,7,teeth?M.aluF:M.alu,0,0,0,g,teeth?20:24);cyl(8.5,1,M.alu,0,4,0,g);cyl(8.5,1,M.alu,0,-4,0,g);
+ if(teeth)cyl(6.5,6,M.alu,0,-7.5,0,g);
+ return g;
+}
+
+// ---------- floor ----------
+{
+ const [c,x]=canvas(200,200);x.fillStyle='#2a2f33';x.fillRect(0,0,200,200);
+ x.strokeStyle='#373d42';x.lineWidth=1;for(let i=0;i<=200;i+=20){x.beginPath();x.moveTo(i+.5,0);x.lineTo(i+.5,200);x.moveTo(0,i+.5);x.lineTo(200,i+.5);x.stroke()}
+ x.strokeStyle='#4a5359';x.lineWidth=2;x.strokeRect(1,1,198,198);
+ const t=ctex(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(11.2,4.4);
+ const mat=bx(-560,560,-3,0,-270,170,new THREE.MeshStandardMaterial({map:t,roughness:.92}));mat.castShadow=false;
+ const sh=new THREE.Mesh(new THREE.PlaneGeometry(5000,5000),new THREE.ShadowMaterial({opacity:.18}));
+ sh.rotation.x=-Math.PI/2;sh.position.y=-3.1;sh.receiveShadow=true;S.add(sh);
+}
+
+// ---------- frame ----------
+ext(20,20,310,'z',-490,10,-45);ext(20,20,310,'z',490,10,-45);
+ext(40,20,1000,'x',0,30,90);
+ext(20,20,1000,'x',0,30,-190);
+ext(20,20,430,'y',-55,255,-190);ext(20,20,430,'y',55,255,-190);
+ext(20,20,130,'x',0,480,-190);
+ext(20,20,70,'z',0,480,-145);
+[-1,1].forEach(k=>{bx(k*65-(k>0?0:4)+(k>0?0:0),k*65+(k>0?4:0),40,62,-200,-180,M.anod);});
+
+// ---------- input hopper (acrylic, lead-screw lift) ----------
+bx(-36,-33,200,340,-178,-80,M.acr).castShadow=false;
+bx(33,36,200,340,-178,-80,M.acr).castShadow=false;
+bx(-36,-6,200,340,-178,-175,M.acr).castShadow=false;
+bx(6,36,200,340,-178,-175,M.acr).castShadow=false;
+bx(-33,33,200,327,-83,-80,M.acr).castShadow=false;
+[[-35.5,-176.5,340],[35.5,-176.5,340],[-35.5,-81.5,327],[35.5,-81.5,327]].forEach(([x,z,t])=>bx(x-2.5,x+2.5,200,t,z-2.5,z+2.5,M.red));
+bx(-38,38,194,200,-180,-78,M.red);
+[-1,1].forEach(k=>{bx(k>0?36:-45,k>0?45:-36,290,315,-192,-170,M.red);bx(k>0?36:-45,k>0?45:-36,205,228,-192,-170,M.red)});
+// lift motor, coupler, screw
+bx(-26,26,40,44,-216,-164,M.red);
+const liftM=nema(40);liftM.position.set(0,44,-190);
+cyl(9.5,25,M.alu,0,106,-190);
+const [sc_,sx]=canvas(32,32);sx.fillStyle='#8d959d';sx.fillRect(0,0,32,32);sx.strokeStyle='#e4e8eb';sx.lineWidth=6;
+for(let i=-32;i<=64;i+=16){sx.beginPath();sx.moveTo(i,32);sx.lineTo(i+32,0);sx.stroke()}
+const stex=ctex(sc_);stex.wrapS=stex.wrapT=THREE.RepeatWrapping;stex.repeat.set(1,350/8);
+const screw=cyl(4,350,std(0xffffff,1,.3,{map:stex}),0,283,-190,S,16);
+bx(-15,15,452,470,-202,-178,M.red);
+// lift platform + nut
+const plat=new THREE.Group();S.add(plat);
+bx(-31.5,31.5,-4,0,-174,-84,M.red,plat);bx(-5,5,-12,0,-194,-174,M.red,plat);
+cyl(7,12,M.brass,0,-6,-190,plat);cyl(11,3,M.brass,0,-1.5,-190,plat);
+
+// ---------- cards ----------
+const PAL=[
+ {c:'#b3222f',l:'#f1c9c3',s1:'#ffb36b',s2:'#c4372b',m:'#5a1a17',t:'#f6e9e2',type:'Creature · Fox',names:['Ember Fox','Cinder Drake']},
+ {c:'#2a62bd',l:'#cfe0f7',s1:'#bfe3ff',s2:'#3a7ed6',m:'#173a6b',t:'#e8f0fa',type:'Spirit · Tide',names:['Tide Warden','Glass Heron']},
+ {c:'#1d8a51',l:'#cdeed9',s1:'#e2f5c9',s2:'#4fae6a',m:'#174a2c',t:'#e9f6ee',type:'Beast · Grove',names:['Moss Titan','Fern Stalker']},
+ {c:'#d9cfb3',l:'#fbf7ec',s1:'#fff7dc',s2:'#e6d29b',m:'#9b8a5c',t:'#fbf8ef',type:'Guardian · Dawn',names:['Dawn Sentinel','Salt Oracle']},
+ {c:'#34373c',l:'#cfd2d6',s1:'#6f7a8c',s2:'#20242b',m:'#0e1013',t:'#e7e8ea',type:'Shade · Night',names:['Night Lantern','Ash Revenant']},
+ {c:'#c9971f',l:'#f8e8bd',s1:'#fff1c4',s2:'#e0a53a',m:'#6b4a12',t:'#fbf3dc',type:'Artifact · Engine',names:['Gilded Engine','Sun Archivist']}];
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();x.fill()}
+const faceM=[];
+PAL.forEach((p,pi)=>[0,1].forEach(vi=>{
+ const [c,x]=canvas(256,358);
+ x.fillStyle='#141518';rr(x,0,0,256,358,14);x.fillStyle=p.c;rr(x,8,8,240,342,10);
+ x.fillStyle=p.l;rr(x,16,16,224,28,6);x.fillStyle='#15171a';x.font='bold 16px sans-serif';x.fillText(p.names[vi],24,36);
+ for(let i=0;i<=vi+1;i++){x.fillStyle=p.c;x.beginPath();x.arc(226-i*16,30,6,0,7);x.fill()}
+ const g=x.createLinearGradient(0,50,0,200);g.addColorStop(0,p.s1);g.addColorStop(1,p.s2);x.fillStyle=g;x.fillRect(18,50,220,150);
+ x.fillStyle='rgba(255,255,255,.78)';x.beginPath();x.arc(vi?180:70,92,18,0,7);x.fill();
+ x.fillStyle=p.m;x.beginPath();x.moveTo(18,200);
+ (vi?[[60,140],[100,175],[150,115],[200,165],[238,140]]:[[70,120],[120,170],[170,128],[238,190]]).forEach(([a,b])=>x.lineTo(a,b));x.lineTo(238,200);x.closePath();x.fill();
+ x.strokeStyle='#15171a';x.lineWidth=2;x.strokeRect(18,50,220,150);
+ x.fillStyle=p.l;rr(x,16,206,224,22,5);x.fillStyle='#15171a';x.font='600 12px sans-serif';x.fillText(p.type,24,221);
+ x.fillStyle=p.t;rr(x,18,234,220,96,4);x.fillStyle='rgba(20,20,20,.32)';
+ for(let i=0;i<5;i++)x.fillRect(28,248+i*14,i===4?90:170-((i*37+vi*23)%50),4);
+ x.fillStyle=pi===3?'rgba(0,0,0,.6)':'rgba(255,255,255,.85)';x.font='10px sans-serif';x.fillText(String(pi*40+vi*17+7).padStart(3,'0')+' / 250',20,346);
+ faceM.push(new THREE.MeshStandardMaterial({map:ctex(c),roughness:.45}));
+}));
+let backM;{
+ const [c,x]=canvas(256,358);x.fillStyle='#141518';rr(x,0,0,256,358,14);x.fillStyle='#23345a';rr(x,10,10,236,338,10);
+ x.strokeStyle='rgba(255,255,255,.22)';x.lineWidth=2;for(let i=-358;i<512;i+=22){x.beginPath();x.moveTo(i,10);x.lineTo(i+338,348);x.moveTo(i+338,10);x.lineTo(i,348);x.stroke()}
+ x.fillStyle='#d7dde8';x.beginPath();x.ellipse(128,179,58,80,0,0,7);x.fill();x.fillStyle='#23345a';x.beginPath();x.ellipse(128,179,46,68,0,0,7);x.fill();
+ backM=new THREE.MeshStandardMaterial({map:ctex(c),roughness:.45});
+}
+const [stc,stx]=canvas(4,16);['#f1efe9','#f1efe9','#cfccc4','#3a3b3e'].forEach((col,i)=>{stx.fillStyle=col;stx.fillRect(0,i*4,4,4)});
+const stripe=()=>{const t=ctex(stc);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
+const cardGeo=new THREE.BoxGeometry(63,CT,88),unit=new THREE.BoxGeometry(63,1,88);
+const card=(f,p=S)=>{const m=add(cardGeo,[M.edge,M.edge,faceM[f],backM,M.edge,M.edge],0,0,0,p);return m};
+const stack=(p=S)=>{const t=stripe(),sm=new THREE.MeshStandardMaterial({map:t,roughness:.7});const m=add(unit,[sm,sm,M.edge,M.edge,sm,sm],0,0,0,p);m.userData.t=t;return m};
+const rnd=()=>Math.floor(Math.random()*12);
+let topFace=rnd();
+const inStack=stack();inStack.position.z=-129;
+const topCard=card(topFace);topCard.position.z=-129;
+const fly=card(0);fly.visible=false;
+
+// ---------- eject roller ----------
+const rol=new THREE.Group();rol.position.set(0,TOP+10,-100);S.add(rol);
+cyl(10,36,M.rub,0,0,0,rol,32).rotation.z=Math.PI/2;
+const rs=cyl(2.5,124,M.steel,18,0,0,rol,12);rs.rotation.z=Math.PI/2;
+bx(-18,18,9.4,10.4,-1.2,1.2,M.red,rol);
+const rp=pulley(true);rp.rotation.z=-Math.PI/2;rp.position.x=74;rol.add(rp);
+[-1,1].forEach(k=>{bx(k>0?36:-42,k>0?42:-36,318,352,-112,-88,M.red);const b=cyl(6,7,M.steel,k*39,TOP+10,-100);b.rotation.z=Math.PI/2});
+const rollM=nema(40);rollM.position.set(122,268,-100);rollM.rotation.z=Math.PI/2;
+const mpg=new THREE.Group();mpg.position.set(74,268,-100);mpg.rotation.z=-Math.PI/2;S.add(mpg);
+const mp=pulley(true);mpg.add(mp);
+bx(78,82,240,296,-126,-74,M.red);bx(65,82,250,272,-200,-126,M.red);
+bx(71,77,268,338,-107.6,-106.4,M.rub);bx(71,77,268,338,-93.6,-92.4,M.rub);
+[[338,0],[268,Math.PI]].forEach(([y,t0])=>{const w=add(new THREE.CylinderGeometry(7,7,6,16,1,true,t0,Math.PI),M.rubDS,74,y,-100);w.rotation.z=Math.PI/2});
+
+// ---------- camera head ----------
+bx(-14,14,454,470,-142,-116,M.red);
+bx(-12.5,12.5,452,454,-141.5,-116.5,M.pcb);
+bx(-4.5,4.5,449,452,-133.5,-124.5,M.blk);
+cyl(3.6,4,M.lens,0,447.5,-129);
+const ring=add(new THREE.TorusGeometry(17,2.4,10,40),M.ring,0,448,-129);ring.rotation.x=Math.PI/2;
+[-1,1].forEach(k=>bx(k*15-1.5,k*15+1.5,448,454,-131,-127,M.red));
+const spot=new THREE.SpotLight(0xfff4e6,0,300,.55,.6,1);spot.position.set(0,446,-129);spot.target.position.set(0,TOP,-129);S.add(spot,spot.target);
+const coneG=new THREE.ConeGeometry(78,118,4,1,true);coneG.rotateY(Math.PI/4);coneG.scale(.76,1,1);
+const cone=new THREE.Mesh(coneG,new THREE.MeshBasicMaterial({color:0xfff2dc,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));
+cone.position.set(0,387,-129);cone.visible=false;S.add(cone);
+const scan=new THREE.Mesh(new THREE.BoxGeometry(68,.4,1.4),new THREE.MeshBasicMaterial({color:0xff3b2e}));scan.position.set(0,TOP+.6,-129);scan.visible=false;S.add(scan);
+const piCam=new THREE.PerspectiveCamera(56,4/3,10,1500);piCam.position.set(0,445,-129);piCam.up.set(0,0,-1);piCam.lookAt(0,TOP,-129);
+
+// ---------- Raspberry Pi on the left upright ----------
+const pi=new THREE.Group();pi.position.set(-75,330,-170);S.add(pi);
+bx(-.8,.8,-42.5,42.5,-28,28,M.pcb,pi);
+bx(-16.8,-.8,-44,-27,8,26,M.cap,pi);bx(-16.8,-.8,-44,-27,-10,4,M.cap,pi);bx(-16.8,-.8,-44,-27,-26,-12,M.cap,pi);
+bx(-9,-.8,-25,26,21,26,M.blk,pi);
+bx(-2.2,-.8,-2,13,-8,7,M.cap,pi);bx(-9,-2.2,-1,12,-7,6,M.blk,pi);
+bx(-2,-.8,16,26,-10,2,M.blk,pi);bx(-6,-.8,8,11,-24,-2,M.wht,pi);bx(-4,-.8,30,38,-30,-24,M.cap,pi);
+[[-29,-24],[-29,24],[29,-24],[29,24]].forEach(([y,z])=>{const s=cyl(2.5,7.2,M.brass,4.4,y,z,pi,10);s.rotation.z=Math.PI/2});
+bx(8,10,-46,46,-30,30,M.red,pi);
+{
+ const pts=[[-81,339,-183],[-86,390,-178],[-80,462,-172],[-62,493,-170],[-22,492,-160],[0,491.5,-135],[0,491,-112],[0,478,-107.5],[0,462,-112],[0,455,-120]].map(p=>V(...p));
+ add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),90,1.2,6,false),M.ffc);
+}
+
+// ---------- chute (printed) ----------
+slab([[-46,327,-82],[46,327,-82],[37,200,36],[-37,200,36]],[0,-3,0],M.redDS);
+slab([[-37,200,36],[37,200,36],[37,193,50],[-37,193,50]],[0,-3,0],M.redDS);
+[-1,1].forEach(k=>{
+ slab([[k*46,327,-82],[k*37,200,36],[k*37,224,36],[k*46,351,-82]],[k*3,0,0],M.redDS);
+ slab([[k*37,200,36],[k*37,193,50],[k*37,212,50],[k*37,224,36]],[k*3,0,0],M.redDS);
+ beam([k*30,257,-22],[k*30,197,-79],6,8,M.red);
+});
+const A=Math.atan2(127,118),cA=Math.cos(A),sA=Math.sin(A);
+const pose=(q,t)=>({z:-82+q*Math.cos(t)+CT/2*Math.sin(t),y:TOP+.1-q*Math.sin(t)+CT/2*Math.cos(t)});
+
+// ---------- carriage, belt, six bins ----------
+const car=new THREE.Group();S.add(car);
+bx(-45,45,47,52,40,140,M.anod,car);
+[-30,30].forEach(x=>[60.5,119.5].forEach(z=>{cyl(12,10,M.del,x,30,z,car,28);cyl(4,12,M.steel,x,41,z,car,10);cyl(4.5,3,M.steel,x,53.5,z,car,6)}));
+bx(-12,12,24,47,33,44,M.red,car);
+[[-35,55],[35,55],[-35,125],[35,125]].forEach(([x,z])=>cyl(3,4,M.steel,x,54,z,car,8));
+bx(-235,235,56,60,38,142,M.pla,car);
+const numTex=[[],[]];
+for(let i=0;i<6;i++)[0,1].forEach(h=>{const [c,x]=canvas(128,128);x.fillStyle=h?'#e8251a':'#f4f4f2';x.beginPath();x.arc(64,64,60,0,7);x.fill();x.fillStyle=h?'#fff':'#15171a';x.font='bold 76px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(i+1,64,68);numTex[h][i]=ctex(c)});
+const hop=[];
+for(let i=0;i<6;i++){
+ const cx=(i-2.5)*PITCH;
+ bx(cx-36.5,cx-34,60,145,40.5,139.5,M.pla,car);bx(cx+34,cx+36.5,60,145,40.5,139.5,M.pla,car);
+ bx(cx-34,cx+34,60,145,40.5,43,M.pla,car);bx(cx-34,cx+34,60,90,137,139.5,M.pla,car);
+ const pm=new THREE.MeshStandardMaterial({map:numTex[0][i],transparent:true,roughness:.5});
+ const pl=add(new THREE.PlaneGeometry(22,22),pm,cx,75,139.7,car);pl.castShadow=false;
+ const st=stack(car),tc=card(i*2,car);st.position.set(cx,0,90);tc.position.set(cx,0,90);
+ hop.push({st,tc,pm});
+}
+// carriage motor, pulley, idler, belt
+const carM=nema(48);carM.rotation.x=Math.PI;carM.position.set(-480,86,31.65);
+const cp=pulley(true);cp.position.set(-480,30,31.65);cp.rotation.x=Math.PI;S.add(cp);
+const ip=pulley(false);ip.position.set(480,30,31.65);S.add(ip);
+cyl(2.5,18,M.steel,480,36,31.65,S,10);
+[-1,1].forEach(k=>{bx(k>0?455:-505,k>0?505:-455,34,38,4,60,M.red);bx(k>0?490:-505,k>0?505:-490,20,34,4,60,M.red)});
+const [btc,btx]=canvas(16,8);btx.fillStyle='#17181a';btx.fillRect(0,0,16,8);btx.fillStyle='#2e3034';btx.fillRect(0,0,8,8);
+const belt=z=>{const t=ctex(btc);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(480,1);bx(-480,480,27,33,z-.6,z+.6,new THREE.MeshStandardMaterial({map:t,roughness:.8}));return t};
+const btF=belt(38.05),btB=belt(25.25);
+[[-480,Math.PI],[480,0]].forEach(([x,t0])=>add(new THREE.CylinderGeometry(7,7,6,16,1,true,t0,Math.PI),M.rubDS,x,30,31.65));
+
+// ---------- labels ----------
+const LABS=[
+ ['Raspberry Pi',[-92,352,-170]],['Pi camera + LED ring',[0,447,-129]],['Eject roller',[0,349,-100]],
+ ['NEMA17 · roller',[104,292,-100]],['Input hopper',[-36,280,-81]],['T8 lead screw',[0,170,-190]],
+ ['NEMA17 · lift',[0,66,-169]],['Printed chute',[46,262,-20]],['Six output bins',()=>[s+232,145,140]],
+ ['V-slot carriage',()=>[s+45,50,140]],['2040 V-slot track',[330,40,110]],['GT2 belt',[-300,33,38]],
+ ['NEMA17 · carriage',[-480,90,52]],['2020 frame',[65,420,-190]]];
+labBox.innerHTML=LABS.map(l=>`<div class="lab">${l[0]}</div>`).join('');
+const labEls=[...labBox.children],pv=new THREE.Vector3(),labW=[];
+
+// ---------- state machine ----------
+const PH=[['lift',.45,0],['scan',1.0,1],['move',.9,2],['eject',.55,3],['slide',.6,4],['drop',.45,4]];
+let ph=0,pt=0,pStart=0,pTarget=0,sStart=0,sTarget=0,bin=2,flyFace=0,flyBin=0,rollA=0,s=-(2-2.5)*PITCH,platTop=TOP-inH;
+const ease=u=>u<.5?2*u*u:1-((-2*u+2)**2)/2,lerp=(a,b,u)=>a+(b-a)*u;
+function enter(k){
+ if(k==='lift'){if(inH<10){inH=110;platTop=TOP-inH}pStart=platTop;pTarget=TOP-inH}
+ else if(k==='scan'){cardNo++;cone.visible=scan.visible=true;$('cardNo').textContent='Card '+cardNo;$('route').textContent='Reading the card…'}
+ else if(k==='move'){cone.visible=scan.visible=false;spot.intensity=0;M.ring.emissiveIntensity=.35;bin=route==='auto'?Math.floor(topFace/2):route;sStart=s;sTarget=-(bin-2.5)*PITCH;showRoute()}
+ else if(k==='eject'){flyFace=topFace;flyBin=bin;fly.material[2]=faceM[flyFace];fly.visible=true;topFace=rnd();topCard.material[2]=faceM[topFace];inH-=TH}
+ setStep(PH[ph][2]);
+}
+function leave(k){
+ if(k==='drop'){counts[flyBin]=counts[flyBin]>=FULL?1:counts[flyBin]+1;hop[flyBin].tc.material[2]=faceM[flyFace];fly.visible=false;tally()}
+}
+function tick(k,u,dt){
+ if(k==='lift')platTop=lerp(pStart,pTarget,ease(u));
+ else if(k==='scan'){scan.position.z=-171+84*u;const f=Math.sin(Math.PI*Math.min(1,u*1.1));spot.intensity=1.5*f;M.ring.emissiveIntensity=.35+2.6*f;cone.material.opacity=.12*f}
+ else if(k==='move')s=lerp(sStart,sTarget,ease(u));
+ else if(k==='eject'){fly.position.set(0,TOP+.25,-129+51*u*u);fly.rotation.x=0;rollA-=dt*7}
+ else if(k==='slide'){
+  let q,t;
+  if(u<.3){const w=u/.3;t=A*ease(w);q=4+20*w;rollA-=dt*7*(1-w)}
+  else{const w=(u-.3)/.7;t=A;q=24+134*w*w}
+  const p=pose(q,t);fly.position.set(0,p.y,p.z);fly.rotation.x=t;
+ }
+ else if(k==='drop'){const a=pose(158,A),land=60+(counts[flyBin]+1)*TH-CT/2,v=1-u;fly.position.set(0,lerp(a.y,land,u*u),lerp(a.z,90,1-v*v));fly.rotation.x=A*v*v}
+}
+function step(dt){
+ pt+=dt;
+ while(pt>=PH[ph][1]){tick(PH[ph][0],1,0);pt-=PH[ph][1];leave(PH[ph][0]);ph=(ph+1)%PH.length;enter(PH[ph][0])}
+ tick(PH[ph][0],pt/PH[ph][1],dt);
+}
+function layout(){
+ const h=Math.max(.01,inH-CT);inStack.scale.y=h;inStack.position.y=platTop+h/2;inStack.userData.t.repeat.y=h/2.4;
+ topCard.position.y=platTop+inH-CT/2;plat.position.y=platTop;screw.rotation.y=platTop/8*Math.PI*2;
+ hop.forEach((o,i)=>{const H=counts[i]*TH,sh=Math.max(.01,H-CT);o.st.visible=H>CT;o.st.scale.y=sh;o.st.position.y=60+sh/2;o.st.userData.t.repeat.y=sh/2.4;o.tc.visible=counts[i]>0;o.tc.position.y=60+Math.max(H,CT)-CT/2});
+ car.position.x=s;rol.rotation.x=rollA;mp.rotation.y=-rollA;cp.rotation.y=s/6.4;ip.rotation.y=s/6.4;
+ btF.offset.x=-s/2;btB.offset.x=s/2;
+}
+
+// ---------- UI ----------
+const stepEls=[...$('steps').children];
+function setStep(i){stepEls.forEach((el,j)=>el.classList.toggle('on',i===j));$('stepTxt').textContent=STEPS[i]}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function showRoute(){const b=BINS[bin];$('route').innerHTML=`→ <b>Bin ${bin+1}</b> · ${esc(b.n)}${route==='auto'?'':' (manual)'}`;hop.forEach((o,i)=>{o.pm.map=numTex[i===bin?1:0][i];o.pm.needsUpdate=true});tally()}
+$('routeBtns').innerHTML='<button class="btn" data-r="auto">Auto</button>'+BINS.map((b,i)=>`<button class="btn" data-r="${i}" aria-label="Bin ${i+1}, ${b.n}">${i+1}<i style="background:${b.c}"></i></button>`).join('');
+$('routeBtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;route=b.dataset.r==='auto'?'auto':+b.dataset.r;sync()});
+$('tally').innerHTML=BINS.map((b,i)=>`<div class="tr" id="t${i}"><i style="background:${b.c}"></i><span>${i+1} ${b.n}</span><span class="bar"><b></b></span><span></span></div>`).join('');
+function tally(){BINS.forEach((b,i)=>{const r=$('t'+i);r.classList.toggle('on',i===bin);r.querySelector('.bar b').style.width=Math.min(100,counts[i]/FULL*100)+'%';r.lastElementChild.textContent=counts[i]})}
+function sync(){
+ $('play').textContent=playing?'Pause':'Play';$('play').setAttribute('aria-pressed',playing);
+ $('speed').value=speed;$('spv').textContent=speed+'×';$('labels-on').checked=labelsOn;labBox.hidden=!labelsOn;
+ [...$('routeBtns').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r==='auto'?route==='auto':+b.dataset.r===route)));
+}
+$('play').addEventListener('click',()=>{playing=!playing;sync()});
+$('speed').addEventListener('input',e=>{speed=+e.target.value;sync()});
+$('labels-on').addEventListener('change',e=>{labelsOn=e.target.checked;sync()});
+
+// ---------- views ----------
+const VIEWS={ov:[[820,600,940],[0,170,-40]],front:[[0,300,1300],[0,210,-40]],side:[[1250,360,-40],[0,210,-40]],top:[[0,1500,-36],[0,0,-40]],head:[[360,600,260],[0,355,-115]]};
+let tw=null;
+function goView(n,now){
+ const [p,t]=VIEWS[n],m=Math.max(1,1.45/cam.aspect),T=V(...t),P=V(...p).sub(T).multiplyScalar(m).add(T);
+ [...$('views').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===n)));
+ if(now||RM){cam.position.copy(P);ctl.target.copy(T);ctl.update();tw=null}
+ else tw={p0:cam.position.clone(),t0:ctl.target.clone(),P,T,u:0};
+}
+$('views').addEventListener('click',e=>{const b=e.target.closest('button');if(b)goView(b.dataset.v)});
+ctl.addEventListener('start',()=>{tw=null});
+
+let sized=false;
+function resize(){
+ const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;
+ R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+ if(!sized){sized=true;goView('ov',true)}
+}
+const ro=new ResizeObserver(resize);ro.observe(view);resize();
+
+// ---------- render ----------
+const clock=new THREE.Clock();
+function draw(){
+ const w=view.clientWidth,h=view.clientHeight;
+ R.setScissorTest(false);R.setViewport(0,0,w,h);R.setClearColor(0,0);R.shadowMap.needsUpdate=true;R.render(S,cam);
+ const placed=[];if(labelsOn)LABS.forEach((l,i)=>{const p=typeof l[1]==='function'?l[1]():l[1];pv.set(p[0],p[1],p[2]).project(cam);const el=labEls[i];
+  if(pv.z>1||Math.abs(pv.x)>1.05||Math.abs(pv.y)>1.05){el.style.display='none';return}
+  const x=(pv.x*.5+.5)*w+12,y=(-pv.y*.5+.5)*h-9,lw=labW[i]||(labW[i]=el.offsetWidth||120);
+  if(placed.some(r=>x<r[2]&&x+lw+14>r[0]&&y<r[3]&&y+24>r[1])){el.style.display='none';return}
+  placed.push([x-14,y,x+lw,y+22]);el.style.display='';el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`});
+ const vr=view.getBoundingClientRect(),pr=pipEl.getBoundingClientRect(),px=pr.left-vr.left,py=pr.top-vr.top,pw=pr.width,ph_=pr.height;
+ if(pw>20){const cv_=cone.visible;cone.visible=false;const y=h-py-ph_;R.setScissorTest(true);R.setScissor(px,y,pw,ph_);R.setViewport(px,y,pw,ph_);R.setClearColor(0x0b0c0d,1);R.render(S,piCam);R.setScissorTest(false);cone.visible=cv_}
+}
+function frame(){
+ requestAnimationFrame(frame);
+ const dt=Math.min(.05,clock.getDelta());
+ if(playing)step(dt*speed);
+ if(tw){tw.u=Math.min(1,tw.u+dt/.7);const e=ease(tw.u);cam.position.lerpVectors(tw.p0,tw.P,e);ctl.target.lerpVectors(tw.t0,tw.T,e);if(tw.u>=1)tw=null}
+ ctl.update();layout();draw();
+}
+
+// ---------- boot (keeps state across page updates) ----------
+const hot=window.claude&&window.claude.hot;
+function boot(d){
+ d=d||{};
+ if(d.speed)speed=+d.speed;if(typeof d.labels==='boolean')labelsOn=d.labels;
+ if(d.route==='auto'||(d.route>=0&&d.route<6))route=d.route;if(typeof d.playing==='boolean')playing=d.playing;
+ if(Array.isArray(d.counts)&&d.counts.length===6)counts=d.counts.map(n=>Math.max(0,Math.min(FULL,+n||0)));
+ if(d.cardNo)cardNo=+d.cardNo||0;if(d.inH)inH=Math.max(10,Math.min(110,+d.inH||110));
+ platTop=TOP-inH;$('cardNo').textContent='Card '+cardNo;sync();tally();
+}
+if(hot&&hot.snapshot)hot.snapshot(()=>({speed,labels:labelsOn,route,playing,counts:counts.slice(),cardNo,inH}));
+if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data||{});
+enter('lift');
+load.hidden=true;
+frame();
+}
+}
+</script>
+</body>
+</html>

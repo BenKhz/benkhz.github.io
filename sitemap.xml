@@ -13,6 +13,12 @@
   </url>
 
   <url>
+    <loc>https://benbernardy.com/card-sorter</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
+  <url>
     <loc>https://benbernardy.com/journals</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>

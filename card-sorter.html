@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+
+  <!-- Primary Meta Tags -->
+  <title>Raspberry Pi Card Sorter | Ben Bernardy</title>
+  <meta name="title" content="Raspberry Pi Card Sorter | Ben Bernardy">
+  <meta name="description" content="A six-bin trading card sorter built from V-slot extrusion, NEMA17 steppers and a Raspberry Pi camera, with an interactive 3D model and parts list.">
+  <meta name="author" content="Ben Bernardy">
+  <link rel="canonical" href="https://benbernardy.com/card-sorter.html">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+
+  <!-- Prevent FOUC for dark mode -->
+  <script>
+    (function() {
+      const theme = localStorage.getItem('theme') ||
+                   (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      if (theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+
+  <!-- Styles -->
+  <script type="module" crossorigin src="/assets/cardSorter-EYq-a9Qd.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/init-D44p8_Fy.js">
+  <link rel="modulepreload" crossorigin href="/assets/bento-chat-agent-CX52HEEg.js">
+  <link rel="stylesheet" crossorigin href="/assets/init-lDV6VOR4.css">
+</head>
+<body class="h-screen flex flex-col">
+  <!-- Skip to main content (accessibility) -->
+  <a href="#main-content" class="skip-to-content">Skip to main content</a>
+
+  <!-- Navigation -->
+  <nav class="flex-shrink-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md shadow-sm">
+    <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-24">
+      <div class="flex items-center justify-between h-16">
+        <!-- Logo/Name -->
+        <a href="/" class="text-xl font-bold text-gray-900 dark:text-white hover:text-primary dark:hover:text-primary transition-colors">
+          Ben Bernardy
+        </a>
+
+        <!-- Navigation Links -->
+        <div class="hidden md:flex items-center space-x-8">
+          <a href="/" class="text-gray-700 dark:text-gray-300 hover:text-primary dark:hover:text-primary transition-colors">
+            Home
+          </a>
+          <a href="/projects.html" class="text-primary font-medium">
+            Projects
+          </a>
+          <a href="/journal.html" class="text-gray-700 dark:text-gray-300 hover:text-primary dark:hover:text-primary transition-colors">
+            Journal
+          </a>
+          <a href="/contact.html" class="text-gray-700 dark:text-gray-300 hover:text-primary dark:hover:text-primary transition-colors">
+            Contact
+          </a>
+
+          <!-- Dark mode toggle -->
+          <button id="theme-toggle"
+                  class="flex items-center justify-center p-2 rounded-lg bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors focus:outline-none focus:ring-2 focus:ring-primary"
+                  aria-label="Toggle dark mode">
+            <iconify-icon id="theme-toggle-dark-icon" icon="heroicons:moon-20-solid" class="hidden w-5 h-5">
+            </iconify-icon>
+            <iconify-icon id="theme-toggle-light-icon" icon="heroicons:sun-20-solid" class="hidden w-5 h-5">
+            </iconify-icon>
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main id="main-content" class="flex-1 min-h-0 overflow-y-auto">
+    <section class="section pt-8">
+      <article class="max-w-5xl mx-auto" data-animate>
+        <a href="/projects.html" class="inline-flex items-center gap-2 text-primary hover:text-primary-dark transition-colors mb-8">
+          <iconify-icon icon="heroicons:arrow-left-20-solid" width="20" height="20"></iconify-icon>
+          All projects
+        </a>
+
+        <div class="flex flex-wrap gap-2 mb-3">
+          <span class="text-xs bg-primary/10 text-primary px-2 py-1 rounded">Raspberry Pi</span>
+          <span class="text-xs bg-primary/10 text-primary px-2 py-1 rounded">NEMA17</span>
+          <span class="text-xs bg-primary/10 text-primary px-2 py-1 rounded">V-slot</span>
+          <span class="text-xs bg-primary/10 text-primary px-2 py-1 rounded">3D printing</span>
+          <span class="text-xs bg-primary/10 text-primary px-2 py-1 rounded">Three.js</span>
+        </div>
+        <h1 class="text-4xl md:text-5xl font-bold mb-4">Raspberry Pi Card Sorter</h1>
+        <p class="text-lg text-gray-700 dark:text-gray-300 mb-8 max-w-3xl">
+          A desktop machine that sorts trading cards into six bins. A lead-screw hopper lifts the stack to a
+          Raspberry Pi camera, a roller ejects each card down a 3D-printed chute, and a belt-driven carriage on
+          2040 V-slot slides the right bin underneath. The model below lays out the design and animates one card
+          through the whole cycle.
+        </p>
+
+        <div class="rounded-lg overflow-hidden shadow-lg bg-gray-200 dark:bg-gray-800">
+          <iframe src="/demos/card-sorter/?embed" title="Interactive 3D model of the card sorter"
+                  class="block w-full h-[640px] md:h-[620px] border-0" loading="lazy"></iframe>
+        </div>
+        <p class="text-sm text-gray-600 dark:text-gray-400 mt-2 mb-12">
+          Drag to orbit, scroll to zoom. The inset shows what the Pi camera sees.
+          <a href="/demos/card-sorter/" target="_blank" rel="noopener" class="text-primary hover:text-primary-dark underline">Open full screen</a>
+        </p>
+
+        <div class="prose-content">
+          <h2>How a card moves</h2>
+          <ol class="list-decimal">
+            <li><strong>Lift.</strong> A NEMA17 turns a T8 lead screw under the hopper, raising the stack until the top card meets the scan plane. The top card is always at the same height, so camera focus and roller pressure don't change as the stack shrinks.</li>
+            <li><strong>Scan.</strong> The Pi camera sits about 120 mm above the card, looking straight down through an LED ring for even light.</li>
+            <li><strong>Position.</strong> A second NEMA17 drives a GT2 belt that moves the six-bin carriage along the 2040 rail, bringing the chosen bin under the chute (76 mm bin pitch, ±190 mm travel).</li>
+            <li><strong>Eject.</strong> A rubber roller on a third NEMA17 pushes the top card forward over the hopper's front lip.</li>
+            <li><strong>Drop.</strong> The card slides down the printed chute, which narrows from 92 to 74 mm, and lands flat in the bin.</li>
+          </ol>
+          <p>The chute never moves; only the bins do. That keeps the card's path identical every time and leaves a single horizontal axis to calibrate.</p>
+
+          <h2>Parts list</h2>
+        </div>
+
+        <div class="overflow-x-auto mb-4">
+          <table class="w-full text-left text-sm md:text-base">
+            <thead class="border-b-2 border-gray-300 dark:border-gray-600">
+              <tr><th class="py-2 pr-4 font-semibold">Part</th><th class="py-2 pr-4 font-semibold whitespace-nowrap">Qty</th><th class="py-2 font-semibold">Job</th></tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200 dark:divide-gray-700 text-gray-700 dark:text-gray-300">
+              <tr><td class="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">2040 V-slot extrusion</td><td class="py-2 pr-4 whitespace-nowrap">1 × 1000 mm</td><td class="py-2">Carriage track, resting on the two end feet</td></tr>
+              <tr><td class="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">2020 V-slot extrusion</td><td class="py-2 pr-4 whitespace-nowrap">7 pieces</td><td class="py-2">1000 mm back rail, 2 × 310 mm feet, 2 × 430 mm uprights, 130 mm top bar, 70 mm camera arm</td></tr>
+              <tr><td class="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">NEMA17 stepper motor</td><td class="py-2 pr-4 whitespace-nowrap">3</td><td class="py-2">Hopper lift, eject roller, carriage</td></tr>
+              <tr><td class="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">GT2 20-tooth pulley</td><td class="py-2 pr-4 whitespace-nowrap">3</td><td class="py-2">Carriage motor, roller shaft, roller motor</td></tr>
+              <tr><td class="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">GT2 smooth idler</td><td class="py-2 pr-4 whitespace-nowrap">1</td><td class="py-2">Far end of the carriage belt</td></tr>
+              <tr><td class="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">GT2 6 mm belt</td><td class="py-2 pr-4 whitespace-nowrap">~2.2 m</td><td class="py-2">About 2 m for the carriage loop, 0.2 m for the roller loop</td></tr>
+              <tr><td class="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">T8 lead screw</td><td class="py-2 pr-4 whitespace-nowrap">1 × 350 mm</td><td class="py-2">Hopper lift, with an anti-backlash nut, a 5→8 mm coupler and a top bearing</td></tr>
+              <tr><td class="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">V-slot gantry plate + V-wheels</td><td class="py-2 pr-4 whitespace-nowrap">1 + 4</td><td class="py-2">Carries the six-bin tray; the belt clamps to its back edge</td></tr>
+              <tr><td class="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">Raspberry Pi + camera module</td><td class="py-2 pr-4 whitespace-nowrap">1</td><td class="py-2">Card recognition; mounted on the left upright with the ribbon run to the camera arm</td></tr>
+              <tr><td class="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">LED ring</td><td class="py-2 pr-4 whitespace-nowrap">1</td><td class="py-2">Even light around the camera lens</td></tr>
+              <tr><td class="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">Rubber roller, Ø20 × 36 mm</td><td class="py-2 pr-4 whitespace-nowrap">1</td><td class="py-2">On a 5 mm shaft, pressing on the top card near the hopper throat</td></tr>
+              <tr><td class="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">Clear acrylic, 3 mm</td><td class="py-2 pr-4 whitespace-nowrap">4 panels</td><td class="py-2">Input hopper walls, so the stack level is visible</td></tr>
+              <tr><td class="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">3D-printed parts</td><td class="py-2 pr-4 whitespace-nowrap">set</td><td class="py-2">Chute, six-bin tray, hopper corners and lift platform, roller blocks, motor mounts, belt clamp</td></tr>
+              <tr><td class="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">Stepper drivers</td><td class="py-2 pr-4 whitespace-nowrap">3</td><td class="py-2">For example TMC2209 boards driven from the Pi’s GPIO (not drawn in the model)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="text-sm text-gray-600 dark:text-gray-400 mb-12">Lengths and dimensions are design estimates sized around standard 63 × 88 mm cards.</p>
+
+        <div class="prose-content">
+          <h2>Not covered yet</h2>
+          <p>The stepper drivers and wiring, and the recognition software that decides which bin a card goes to. In the model, Auto mode stands in for it by sorting on the card's frame colour, and you can route cards to a bin by hand.</p>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="flex-shrink-0 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 py-1.5 px-6">
+    <div class="max-w-7xl mx-auto relative flex items-center justify-center">
+      <div class="absolute left-0 flex space-x-3">
+        <a href="https://github.com/benkhz" target="_blank" rel="noopener noreferrer" class="text-gray-500 dark:text-gray-500 hover:text-primary transition-colors" aria-label="GitHub">
+          <iconify-icon icon="mdi:github" class="w-4 h-4"></iconify-icon>
+        </a>
+        <a href="https://linkedin.com/in/benbernardy" target="_blank" rel="noopener noreferrer" class="text-gray-500 dark:text-gray-500 hover:text-primary transition-colors" aria-label="LinkedIn">
+          <iconify-icon icon="mdi:linkedin" class="w-4 h-4"></iconify-icon>
+        </a>
+      </div>
+      <p class="text-gray-500 dark:text-gray-500 text-xs">© <span id="current-year"></span> Ben Bernardy</p>
+    </div>
+  </footer>
+
+  <!-- Mobile Navigation -->
+  <button id="mobile-fab" class="mobile-fab md:hidden" aria-label="Toggle navigation" aria-expanded="false">
+    <div class="fab-hamburger">
+      <span class="fab-bar"></span>
+      <span class="fab-bar"></span>
+      <span class="fab-bar"></span>
+    </div>
+  </button>
+
+  <div id="mobile-drawer-backdrop" class="mobile-drawer-backdrop md:hidden" aria-hidden="true"></div>
+
+  <div id="mobile-drawer" class="mobile-drawer md:hidden" inert>
+    <div class="flex justify-center pt-3 pb-1">
+      <div class="w-10 h-1 bg-gray-300 dark:bg-gray-600 rounded-full"></div>
+    </div>
+    <nav class="px-6 pb-6">
+      <div class="flex flex-col space-y-1">
+        <a href="/" class="mobile-drawer-link">Home</a>
+        <a href="/projects.html" class="mobile-drawer-link active">Projects</a>
+        <a href="/journal.html" class="mobile-drawer-link">Journal</a>
+        <a href="/contact.html" class="mobile-drawer-link">Contact</a>
+        <button id="mobile-drawer-chat" class="mobile-drawer-link flex items-center justify-between" aria-label="Ask AI about Ben">
+          <span>Ask AI</span>
+          <iconify-icon icon="heroicons:sparkles-20-solid" class="w-5 h-5"></iconify-icon>
+        </button>
+      </div>
+      <div class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+        <button id="mobile-drawer-theme-toggle" class="mobile-drawer-link flex items-center justify-between" aria-label="Toggle dark mode">
+          <span>Theme</span>
+          <div class="flex gap-2">
+            <iconify-icon id="mobile-drawer-dark-icon" icon="heroicons:moon-20-solid" class="hidden w-5 h-5"></iconify-icon>
+            <iconify-icon id="mobile-drawer-light-icon" icon="heroicons:sun-20-solid" class="hidden w-5 h-5"></iconify-icon>
+          </div>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- AI chat launcher — floating on desktop, reachable via the mobile drawer's "Ask AI" above -->
+  <bento-chat-agent mode="fab"></bento-chat-agent>
+
+  <!-- Scripts -->
+</body>
+</html>
